@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 트래블로그</title>
+    <link rel="stylesheet" href="List.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- jsPDF 라이브러리 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header class="list-header">
+        <a href="MP.html" class="back-button">← 뒤로 가기</a>
+        <div class="header-center">
+            <div class="logo-section">
+                <div class="logo-icon">🌍</div>
+                <h1>Trav.log List</h1>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="new-travel-btn" onclick="location.href='ST1.html'">+ 새 여행</button>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main-content">
+        <div class="travel-grid" id="travelGrid">
+            <!-- 여행 카드들이 JavaScript로 동적 생성됩니다 -->
+        </div>
+        
+        <!-- 빈 상태 메시지 -->
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <div class="empty-icon">📝</div>
+            <h2>아직 작성된 트래블로그가 없어요</h2>
+            <p>첫 번째 여행 일기를 작성해보세요!</p>
+            <button class="start-btn" onclick="location.href='ST1.html'">여행 계획 시작하기</button>
+        </div>
+    </main>
+
+    <!-- 지구 이미지 -->
+    
+
+    <!-- 모달 - 트래블로그 상세보기 -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+        <div class="modal-content" id="modalContent" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 id="modalTitle">여행 일기</h2>
+                <div class="modal-actions">
+                    <button class="edit-btn" id="editBtn" onclick="editTravel()">✏️ 편집</button>
+                    <button class="delete-btn" onclick="deleteTravel()">🗑️ 삭제</button>
+                    <button class="pdf-btn" onclick="exportToPDF()">📄 PDF 저장</button>
+                    <button class="close-btn" onclick="closeModal()">✕</button>
+                </div>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- 상세 내용이 JavaScript로 동적 생성됩니다 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let savedTravels = [];
+        let currentTravelIndex = -1;
+        let isEditMode = false;
+        let currentPage = 0;
+        const itemsPerPage = 4;
+
+        // 페이지 로드 시 저장된 여행들 불러오기
+        window.onload = function() {
+            loadSavedTravels();
+            displayTravels();
+        }
+
+        function loadSavedTravels() {
+            savedTravels = [];
+            
+            // localStorage에서 저장된 여행 정보들 찾기
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('travel-')) {
+                    try {
+                        const travelData = JSON.parse(localStorage.getItem(key));
+                        if (travelData && travelData.destination) {
+                            savedTravels.push({
+                                id: key,
+                                ...travelData
+                            });
+                        }
+                    } catch (error) {
+                        console.error('여행 데이터 로드 실패:', error);
+                    }
+                }
+            }
+            
+            // 생성일 기준 정렬 (최신순)
+            savedTravels.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        }
+
+        function displayTravels() {
+            const grid = document.getElementById('travelGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (savedTravels.length === 0) {
+                grid.style.display = 'none';
+                emptyState.style.display = 'flex';
+                return;
+            }
+            
+            grid.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            // 페이지네이션 계산
+            const startIndex = currentPage * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, savedTravels.length);
+            const pageItems = savedTravels.slice(startIndex, endIndex);
+            
+            grid.innerHTML = '';
+            
+            pageItems.forEach((travel, index) => {
+                const card = createTravelCard(travel, startIndex + index);
+                grid.appendChild(card);
+            });
+            
+            updatePageIndicators();
+        }
+
+        function createTravelCard(travel, index) {
+            const card = document.createElement('div');
+            card.className = 'travel-card';
+            card.onclick = () => openTravelModal(index);
+            
+            const colors = ['#a8e6cf', '#ffd93d', '#ff8a9b', '#ffb347'];
+            const cardColor = colors[index % colors.length];
+            
+            // 여행 기간 계산
+            let duration = '기간 정보 없음';
+            if (travel.startDate && travel.endDate) {
+                const start = new Date(travel.startDate);
+                const end = new Date(travel.endDate);
+                const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+                const nights = days - 1;
+                duration = `${nights}박 ${days}일`;
+            }
+            
+            card.innerHTML = `
+                <div class="card-header" style="background: ${cardColor};">
+                    <h3>${travel.destination || '여행지 정보 없음'}</h3>
+                </div>
+                <div class="card-body" style="background: ${cardColor}80;">
+                    <div class="travel-info">
+                        <p><strong>기간:</strong> ${duration}</p>
+                        <p><strong>동행:</strong> ${travel.companion || '정보 없음'}과 함께</p>
+                        <p><strong>목적:</strong> ${travel.purpose || '정보 없음'}</p>
+                    </div>
+                </div>
+                <div class="card-footer" style="background: ${cardColor}40;">
+                    <span>트래블로그 보기</span>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function updatePageIndicators() {
+            const indicators = document.getElementById('pageIndicators');
+            const totalPages = Math.ceil(savedTravels.length / itemsPerPage);
+            
+            indicators.innerHTML = '';
+            
+            for (let i = 0; i < totalPages; i++) {
+                const dot = document.createElement('div');
+                dot.className = `page-dot ${i === currentPage ? 'active' : ''}`;
+                dot.onclick = () => {
+                    currentPage = i;
+                    displayTravels();
+                };
+                indicators.appendChild(dot);
+            }
+        }
+
+        function openTravelModal(travelIndex) {
+            currentTravelIndex = travelIndex;
+            const travel = savedTravels[travelIndex];
+            
+            document.getElementById('modalTitle').textContent = `${travel.destination} 여행 일기`;
+            
+            loadTravelDiary(travel);
+            
+            document.getElementById('modalOverlay').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function loadTravelDiary(travel) {
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = '';
+            
+            // 여행 정보 헤더
+            const infoSection = document.createElement('div');
+            infoSection.className = 'travel-summary';
+            infoSection.innerHTML = `
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <span class="summary-label">📍 목적지</span>
+                        <span class="summary-value">${travel.destination}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">📅 기간</span>
+                        <span class="summary-value">${formatDateRange(travel.startDate, travel.endDate)}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">👥 동행자</span>
+                        <span class="summary-value">${travel.companion}과 함께</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">🎯 목적</span>
+                        <span class="summary-value">${travel.purpose}</span>
+                    </div>
+                </div>
+            `;
+            modalBody.appendChild(infoSection);
+            
+            // 일기 데이터 로드
+            const diaryDays = loadDiaryDays(travel);
+            
+            if (diaryDays.length === 0) {
+                const noData = document.createElement('div');
+                noData.className = 'no-diary-data';
+                noData.innerHTML = `
+                    <p>아직 작성된 일기가 없습니다.</p>
+                    <button onclick="location.href='ST6.html'">일기 작성하러 가기</button>
+                `;
+                modalBody.appendChild(noData);
+                return;
+            }
+            
+            // 일기 목록 생성
+            diaryDays.forEach((day, index) => {
+                const daySection = createDaySection(day, index);
+                modalBody.appendChild(daySection);
+            });
+        }
+
+        function loadDiaryDays(travel) {
+            const diaryDays = [];
+            
+            if (!travel.startDate || !travel.endDate) return diaryDays;
+            
+            const start = new Date(travel.startDate);
+            const end = new Date(travel.endDate);
+            const totalDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+            
+            for (let i = 0; i < totalDays; i++) {
+                const dayData = localStorage.getItem(`diary-day-${i}`);
+                if (dayData) {
+                    try {
+                        const diary = JSON.parse(dayData);
+                        diaryDays.push(diary);
+                    } catch (error) {
+                        console.error(`Day ${i + 1} 데이터 로드 실패:`, error);
+                    }
+                }
+            }
+            
+            return diaryDays;
+        }
+
+        function createDaySection(day, index) {
+            const section = document.createElement('div');
+            section.className = 'diary-day-section';
+            section.innerHTML = `
+                <div class="day-header-modal">
+                    <h3>Day ${day.day}</h3>
+                    <span class="day-date">${formatDate(day.date)}</span>
+                </div>
+                <div class="day-content">
+                    ${day.weather ? `<div class="diary-item">
+                        <span class="item-label">🌤️ 날씨</span>
+                        <span class="item-value">${day.weather}</span>
+                    </div>` : ''}
+                    
+                    ${day.mood ? `<div class="diary-item">
+                        <span class="item-label">😊 기분</span>
+                        <span class="item-value">${day.mood}</span>
+                    </div>` : ''}
+                    
+                    ${day.activities ? `<div class="diary-item full-width">
+                        <span class="item-label">✨ 오늘 한 일</span>
+                        <div class="item-text">${day.activities}</div>
+                    </div>` : ''}
+                    
+                    ${day.thoughts ? `<div class="diary-item full-width">
+                        <span class="item-label">💭 오늘의 감상</span>
+                        <div class="item-text">${day.thoughts}</div>
+                    </div>` : ''}
+                    
+                    ${day.photos && day.photos.length > 0 ? `
+                    <div class="diary-item full-width">
+                        <span class="item-label">📸 사진</span>
+                        <div class="photo-gallery">
+                            ${day.photos.map(photo => `<img src="${photo}" alt="여행 사진" class="diary-photo">`).join('')}
+                        </div>
+                    </div>` : ''}
+                    
+                    ${day.notes ? `<div class="diary-item full-width">
+                        <span class="item-label">📝 메모</span>
+                        <div class="item-text">${day.notes}</div>
+                    </div>` : ''}
+                </div>
+            `;
+            
+            return section;
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            currentTravelIndex = -1;
+        }
+
+        function editTravel() {
+            if (currentTravelIndex >= 0) {
+                const travel = savedTravels[currentTravelIndex];
+                // 편집 모드로 ST6에 여행 ID 전달
+                location.href = `ST6.html?edit=${travel.id}`;
+            }
+        }
+
+        function deleteTravel() {
+            if (currentTravelIndex >= 0) {
+                const travel = savedTravels[currentTravelIndex];
+                
+                if (confirm(`"${travel.destination}" 여행 일기를 정말로 삭제하시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.`)) {
+                    // 여행 데이터 삭제
+                    localStorage.removeItem(travel.id);
+                    
+                    // 관련된 일기 데이터들도 삭제
+                    if (travel.startDate && travel.endDate) {
+                        const start = new Date(travel.startDate);
+                        const end = new Date(travel.endDate);
+                        const totalDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+                        
+                        for (let i = 0; i < totalDays; i++) {
+                            localStorage.removeItem(`diary-day-${i}`);
+                            localStorage.removeItem(`temp-photos-day-${i}`);
+                        }
+                    }
+                    
+                    // 목록 새로고침
+                    loadSavedTravels();
+                    displayTravels();
+                    
+                    // 모달 닫기
+                    closeModal();
+                    
+                    showNotification('여행 일기가 삭제되었습니다.');
+                }
+            }
+        }
+
+        async function exportToPDF() {
+            try {
+                const travel = savedTravels[currentTravelIndex];
+                
+                // HTML2Canvas를 사용해서 모달 내용을 캔버스로 변환
+                const modalBody = document.getElementById('modalBody');
+                const modalHeader = document.querySelector('.modal-header h2');
+                
+                // PDF 생성을 위한 임시 컨테이너 생성
+                const pdfContainer = document.createElement('div');
+                pdfContainer.style.cssText = `
+                    position: absolute;
+                    top: -9999px;
+                    left: -9999px;
+                    width: 800px;
+                    background: white;
+                    padding: 40px;
+                    font-family: 'Noto Sans KR', sans-serif;
+                `;
+                
+                // PDF용 컨텐츠 생성
+                pdfContainer.innerHTML = `
+                    <div style="text-align: center; margin-bottom: 40px;">
+                        <h1 style="font-size: 28px; color: #333; margin-bottom: 20px; font-weight: bold;">
+                            ${travel.destination} 여행 일기
+                        </h1>
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: left;">
+                                <div><strong>📍 목적지:</strong> ${travel.destination}</div>
+                                <div><strong>📅 기간:</strong> ${formatDateRange(travel.startDate, travel.endDate)}</div>
+                                <div><strong>👥 동행자:</strong> ${travel.companion}과 함께</div>
+                                <div><strong>🎯 목적:</strong> ${travel.purpose}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // 일기 내용 추가
+                const diaryDays = loadDiaryDays(travel);
+                
+                diaryDays.forEach((day, index) => {
+                    const daySection = document.createElement('div');
+                    daySection.style.cssText = `
+                        margin-bottom: 30px;
+                        page-break-inside: avoid;
+                        border: 1px solid #eee;
+                        border-radius: 10px;
+                        padding: 20px;
+                    `;
+                    
+                    daySection.innerHTML = `
+                        <div style="border-bottom: 2px solid #4a90e2; padding-bottom: 10px; margin-bottom: 20px;">
+                            <h2 style="color: #4a90e2; margin: 0; font-size: 20px;">Day ${day.day}</h2>
+                            <p style="color: #666; margin: 5px 0 0 0;">${formatDate(day.date)}</p>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                            ${day.weather ? `
+                                <div style="background: #f0f8ff; padding: 10px; border-radius: 8px;">
+                                    <strong style="color: #4a90e2;">🌤️ 날씨:</strong> ${day.weather}
+                                </div>
+                            ` : ''}
+                            
+                            ${day.mood ? `
+                                <div style="background: #f0f8ff; padding: 10px; border-radius: 8px;">
+                                    <strong style="color: #4a90e2;">😊 기분:</strong> ${day.mood}
+                                </div>
+                            ` : ''}
+                        </div>
+                        
+                        ${day.activities ? `
+                            <div style="margin-bottom: 15px; background: #f9f9f9; padding: 15px; border-radius: 8px;">
+                                <strong style="color: #4a90e2; display: block; margin-bottom: 8px;">✨ 오늘 한 일</strong>
+                                <div style="line-height: 1.6; white-space: pre-wrap;">${day.activities}</div>
+                            </div>
+                        ` : ''}
+                        
+                        ${day.thoughts ? `
+                            <div style="margin-bottom: 15px; background: #f9f9f9; padding: 15px; border-radius: 8px;">
+                                <strong style="color: #4a90e2; display: block; margin-bottom: 8px;">💭 오늘의 감상</strong>
+                                <div style="line-height: 1.6; white-space: pre-wrap;">${day.thoughts}</div>
+                            </div>
+                        ` : ''}
+                        
+                        ${day.notes ? `
+                            <div style="margin-bottom: 15px; background: #f9f9f9; padding: 15px; border-radius: 8px;">
+                                <strong style="color: #4a90e2; display: block; margin-bottom: 8px;">📝 메모</strong>
+                                <div style="line-height: 1.6; white-space: pre-wrap;">${day.notes}</div>
+                            </div>
+                        ` : ''}
+                    `;
+                    
+                    pdfContainer.appendChild(daySection);
+                });
+                
+                document.body.appendChild(pdfContainer);
+                
+                // HTML2Canvas로 캔버스 생성
+                const canvas = await html2canvas(pdfContainer, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff',
+                    width: 800,
+                    windowWidth: 800
+                });
+                
+                // 임시 컨테이너 제거
+                document.body.removeChild(pdfContainer);
+                
+                // PDF 생성
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                // 캔버스를 PDF에 추가
+                const imgData = canvas.toDataURL('image/png');
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                const imgWidth = pdfWidth - 20; // 여백 20mm
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                // 첫 페이지 추가
+                pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+                heightLeft -= pdfHeight - 20;
+                
+                // 필요하면 추가 페이지 생성
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight + 10;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+                    heightLeft -= pdfHeight - 20;
+                }
+                
+                // PDF 저장
+                const fileName = `${travel.destination}_여행일기_${new Date().toISOString().split('T')[0]}.pdf`;
+                pdf.save(fileName);
+                
+                showNotification('PDF 파일이 저장되었습니다! 🎉');
+                
+            } catch (error) {
+                console.error('PDF 생성 실패:', error);
+                alert('PDF 생성 중 오류가 발생했습니다. 다시 시도해주세요.');
+            }
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+            const weekday = weekdays[date.getDay()];
+            
+            return `${year}년 ${month}월 ${day}일 (${weekday})`;
+        }
+
+        function formatDateRange(startDate, endDate) {
+            if (!startDate || !endDate) return '기간 정보 없음';
+            
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            const startStr = `${start.getFullYear()}.${String(start.getMonth() + 1).padStart(2, '0')}.${String(start.getDate()).padStart(2, '0')}`;
+            const endStr = `${end.getFullYear()}.${String(end.getMonth() + 1).padStart(2, '0')}.${String(end.getDate()).padStart(2, '0')}`;
+            
+            return `${startStr} - ${endStr}`;
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        document.body.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // ST6에서 "모든 일기 저장" 후 여기로 올 때 여행 정보 저장
+        function saveTravelToList() {
+            const destination = localStorage.getItem('destination');
+            const startDate = localStorage.getItem('startDate');
+            const endDate = localStorage.getItem('endDate');
+            const companion = localStorage.getItem('companion');
+            const purpose = localStorage.getItem('purpose');
+            
+            if (destination && startDate && endDate) {
+                const travelId = `travel-${Date.now()}`;
+                const travelData = {
+                    destination,
+                    startDate,
+                    endDate,
+                    companion,
+                    purpose,
+                    createdAt: new Date().toISOString()
+                };
+                
+                localStorage.setItem(travelId, JSON.stringify(travelData));
+                loadSavedTravels();
+                displayTravels();
+            }
+        }
+
+        // URL 파라미터 체크해서 새로 저장된 여행인지 확인
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('saved') === 'true') {
+            saveTravelToList();
+            showNotification('새로운 여행 일기가 저장되었습니다! 🎉');
+            // URL에서 파라미터 제거
+            window.history.replaceState({}, document.title, window.location.pathname);
+        } else if (urlParams.get('updated') === 'true') {
+            loadSavedTravels();
+            displayTravels();
+            showNotification('여행 일기가 업데이트되었습니다! ✨');
+            // URL에서 파라미터 제거
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    </script>
+</body>
+</html>

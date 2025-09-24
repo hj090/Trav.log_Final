@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Information Confirmation</title>
+    <link rel="stylesheet" href="ST5.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&display=swap" rel="stylesheet">
+</head>
+<body>
+    <a href="ST4.html" class="back-button">← 뒤로 가기</a>
+    
+    <div class="container">
+        <h1>입력하신 정보가 맞나요?</h1>
+        <p class="subtitle">틀린 부분이 있다면 수정하기 버튼을 눌러주세요</p>
+        
+        <div class="info-list">
+            <!-- 여행지 정보 -->
+            <div class="info-item">
+                <div class="info-content">
+                    <div class="info-icon">🌍</div>
+                    <div class="info-details">
+                        <h3>여행지</h3>
+                        <p id="destination">파리, 프랑스</p>
+                    </div>
+                </div>
+                <button class="edit-btn" onclick="location.href='ST1.html'">수정하기</button>
+            </div>
+
+            <!-- 여행 기간 정보 -->
+            <div class="info-item">
+                <div class="info-content">
+                    <div class="info-icon">📅</div>
+                    <div class="info-details">
+                        <h3>여행 기간</h3>
+                        <p id="travel-dates">2024년 3월 15일 - 2024년 3월 22일 (7박 8일)</p>
+                    </div>
+                </div>
+                <button class="edit-btn" onclick="location.href='ST2.html'">수정하기</button>
+            </div>
+
+            <!-- 동행자 정보 -->
+            <div class="info-item">
+                <div class="info-content">
+                    <div class="info-icon">👥</div>
+                    <div class="info-details">
+                        <h3>누구와 함께</h3>
+                        <p id="companions">연인과 함께</p>
+                    </div>
+                </div>
+                <button class="edit-btn" onclick="location.href='ST3.html'">수정하기</button>
+            </div>
+
+            <!-- 여행 목적 정보 -->
+            <div class="info-item">
+                <div class="info-content">
+                    <div class="info-icon">🎯</div>
+                    <div class="info-details">
+                        <h3>여행 목적</h3>
+                        <p id="purpose">관광</p>
+                    </div>
+                </div>
+                <button class="edit-btn" onclick="location.href='ST4.html'">수정하기</button>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="confirm-btn" onclick="confirmAndSaveTravel()">
+                ✅ 정보가 정확합니다
+            </button>
+            <button class="reset-btn" onclick="location.href='ST1.html'">
+                🔄 처음부터 다시 입력
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // localStorage에서 실제 입력된 정보를 가져와서 표시
+        function loadTravelInfo() {
+            // localStorage에서 실제 저장된 데이터 가져오기
+            const destination = localStorage.getItem('destination') || '여행지가 입력되지 않았습니다';
+            const startDate = localStorage.getItem('startDate');
+            const endDate = localStorage.getItem('endDate');
+            const companion = localStorage.getItem('companion') || '동행자가 선택되지 않았습니다';
+            const purpose = localStorage.getItem('purpose') || '여행 목적이 선택되지 않았습니다';
+            
+            // 정보 표시
+            document.getElementById('destination').textContent = destination;
+            
+            // 날짜 정보 처리
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                const timeDiff = end.getTime() - start.getTime();
+                const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+                
+                document.getElementById('travel-dates').textContent = 
+                    `${formatDate(startDate)} - ${formatDate(endDate)} (${dayDiff-1}박 ${dayDiff}일)`;
+            } else {
+                document.getElementById('travel-dates').textContent = '여행 기간이 입력되지 않았습니다';
+            }
+            
+            document.getElementById('companions').textContent = companion + '과(와) 함께';
+            document.getElementById('purpose').textContent = purpose;
+        }
+        
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+        }
+        
+        // 데이터 완성도 체크 및 경고
+        function checkDataCompleteness() {
+            const requiredData = ['destination', 'startDate', 'endDate', 'companion', 'purpose'];
+            const missingData = requiredData.filter(key => !localStorage.getItem(key));
+            
+            if (missingData.length > 0) {
+                const missingNames = {
+                    'destination': '여행지',
+                    'startDate': '출발일',
+                    'endDate': '도착일',
+                    'companion': '동행자',
+                    'purpose': '여행목적'
+                };
+                
+                const missingList = missingData.map(key => missingNames[key]).join(', ');
+                
+                // 경고 메시지 표시
+                const warningDiv = document.createElement('div');
+                warningDiv.className = 'warning-message';
+                warningDiv.innerHTML = `
+                    <p>⚠️ 다음 정보가 누락되었습니다: ${missingList}</p>
+                    <p>완전한 여행 계획을 위해 모든 정보를 입력해주세요.</p>
+                `;
+                
+                document.querySelector('.container').insertBefore(warningDiv, document.querySelector('.info-list'));
+            }
+        }
+        
+        // 정보 확인 후 New Trav.log으로 이동
+        function confirmAndSaveTravel() {
+            // 입력 정보 완성도 체크
+            const requiredData = ['destination', 'startDate', 'endDate', 'companion', 'purpose'];
+            const missingData = requiredData.filter(key => !localStorage.getItem(key));
+            
+            if (missingData.length > 0) {
+                alert('모든 정보를 입력해주세요!');
+                return;
+            }
+            
+            // New Trav.log으로 이동 (새 여행 추가 파라미터와 함께)
+            location.href = 'New Trav.log.html?new=true';
+        }
+        
+        // 페이지 로드 시 정보 표시 및 완성도 체크
+        window.onload = function() {
+            loadTravelInfo();
+            checkDataCompleteness();
+        }
+    </script>
+</body>
+</html>

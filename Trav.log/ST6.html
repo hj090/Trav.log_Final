@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Diary</title>
+    <link rel="stylesheet" href="ST6.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 고정 헤더 -->
+    <header class="diary-header">
+        <a href="ST5.html" class="back-button">← 돌아가기</a>
+        
+        <div class="header-center">
+            <a href="MP.html" class="logo-link">
+                <h1 class="trav-logo">Trav.log</h1>
+            </a>
+            <h2 id="trip-title">파리 여행 일기</h2>
+            <div class="trip-info">
+                <span id="trip-duration">2박 3일</span>
+                <span id="trip-dates">2025.08.01 - 2025.08.03</span>
+            </div>
+        </div>
+        
+        <button class="save-all-btn" onclick="saveAllDiaries()">💾 모든 일기 저장</button>
+    </header>
+
+    <!-- 일기 컨테이너 -->
+    <main class="diary-container" id="diaryContainer">
+        <!-- 일기 페이지들이 JavaScript로 동적 생성됩니다 -->
+    </main>
+
+    <!-- 네비게이션 도트 -->
+    <div class="nav-dots" id="navDots">
+        <!-- 도트들이 JavaScript로 동적 생성됩니다 -->
+    </div>
+
+    <script>
+        let travelDays = [];
+        let currentDay = 0;
+        let isEditingExisting = false;
+        let existingTravelId = null;
+
+        // 페이지 로드 시 여행 정보 로드 및 일기 페이지 생성
+        window.onload = function() {
+            checkIfEditingExisting();
+            loadTravelInfo();
+            generateDiaryPages();
+            loadSavedDiaries();
+            setupScrollHandler();
+        }
+
+        function checkIfEditingExisting() {
+            // URL 파라미터에서 편집 모드 또는 여행 ID 확인
+            const urlParams = new URLSearchParams(window.location.search);
+            const editId = urlParams.get('edit');
+            const travelId = urlParams.get('travel');
+            
+            if (editId) {
+                isEditingExisting = true;
+                existingTravelId = editId;
+                
+                // 기존 여행 데이터 로드 (List에서 편집)
+                const existingTravel = JSON.parse(localStorage.getItem(editId));
+                if (existingTravel) {
+                    localStorage.setItem('destination', existingTravel.destination);
+                    localStorage.setItem('startDate', existingTravel.startDate);
+                    localStorage.setItem('endDate', existingTravel.endDate);
+                    localStorage.setItem('companion', existingTravel.companion);
+                    localStorage.setItem('purpose', existingTravel.purpose);
+                }
+            } else if (travelId) {
+                // New Trav.log에서 온 경우
+                isEditingExisting = true;
+                existingTravelId = travelId;
+            }
+        }
+
+        function loadTravelInfo() {
+            const destination = localStorage.getItem('destination') || '여행지';
+            const startDate = localStorage.getItem('startDate');
+            const endDate = localStorage.getItem('endDate');
+            
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                const timeDiff = end.getTime() - start.getTime();
+                const dayCount = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1;
+                
+                // 헤더 정보 업데이트
+                document.getElementById('trip-title').textContent = `${destination} 여행 일기`;
+                document.getElementById('trip-duration').textContent = `${dayCount-1}박 ${dayCount}일`;
+                document.getElementById('trip-dates').textContent = 
+                    `${formatDateShort(startDate)} - ${formatDateShort(endDate)}`;
+                
+                // 여행 일자 배열 생성
+                travelDays = [];
+                for (let i = 0; i < dayCount; i++) {
+                    const currentDate = new Date(start);
+                    currentDate.setDate(start.getDate() + i);
+                    travelDays.push({
+                        day: i + 1,
+                        date: currentDate.toISOString().split('T')[0],
+                        dateFormatted: formatDate(currentDate.toISOString().split('T')[0])
+                    });
+                }
+            }
+        }
+
+        function generateDiaryPages() {
+            const container = document.getElementById('diaryContainer');
+            const dotsContainer = document.getElementById('navDots');
+            
+            travelDays.forEach((dayInfo, index) => {
+                // 일기 페이지 생성
+                const diaryPage = createDiaryPage(dayInfo, index);
+                container.appendChild(diaryPage);
+                
+                // 네비게이션 도트 생성
+                const dot = document.createElement('div');
+                dot.className = 'nav-dot';
+                dot.onclick = () => scrollToDay(index);
+                dotsContainer.appendChild(dot);
+            });
+            
+            // 첫 번째 도트 활성화
+            if (dotsContainer.children.length > 0) {
+                dotsContainer.children[0].classList.add('active');
+            }
+        }
+
+        function createDiaryPage(dayInfo, index) {
+            const page = document.createElement('section');
+            page.className = 'diary-page';
+            page.id = `day-${index}`;
+            
+            page.innerHTML = `
+                <div class="day-header">
+                    <h2>Day ${dayInfo.day}</h2>
+                    <p class="date">${dayInfo.dateFormatted}</p>
+                </div>
+                
+                <div class="diary-content">
+                    <div class="diary-form">
+                        <div class="form-section">
+                            <label for="weather-${index}">오늘의 날씨 ☀️</label>
+                            <select id="weather-${index}" class="weather-select">
+                                <option value="">날씨를 선택하세요</option>
+                                <option value="맑음">☀️ 맑음</option>
+                                <option value="구름많음">⛅ 구름많음</option>
+                                <option value="흐림">☁️ 흐림</option>
+                                <option value="비">🌧️ 비</option>
+                                <option value="눈">❄️ 눈</option>
+                            </select>
+                        </div>
+
+                        <div class="form-section">
+                            <label for="mood-${index}">오늘의 기분 😊</label>
+                            <div class="mood-selector">
+                                <button type="button" class="mood-btn" data-mood="매우좋음" onclick="selectMood(${index}, '매우좋음', '😍')">😍</button>
+                                <button type="button" class="mood-btn" data-mood="좋음" onclick="selectMood(${index}, '좋음', '😊')">😊</button>
+                                <button type="button" class="mood-btn" data-mood="보통" onclick="selectMood(${index}, '보통', '😐')">😐</button>
+                                <button type="button" class="mood-btn" data-mood="아쉬움" onclick="selectMood(${index}, '아쉬움', '😔')">😔</button>
+                                <button type="button" class="mood-btn" data-mood="피곤함" onclick="selectMood(${index}, '피곤함', '😴')">😴</button>
+                            </div>
+                            <input type="hidden" id="mood-${index}" value="">
+                        </div>
+
+                        <div class="form-section">
+                            <label for="activities-${index}">오늘 한 일 ✨</label>
+                            <textarea id="activities-${index}" placeholder="오늘 방문한 곳, 한 활동들을 자유롭게 써보세요...&#10;예: 에펠탑 관람, 루브르 박물관 투어, 현지 카페에서 크루아상 맛보기"></textarea>
+                        </div>
+
+                        <div class="form-section">
+                            <label for="thoughts-${index}">오늘의 감상 💭</label>
+                            <textarea id="thoughts-${index}" placeholder="오늘 하루 느낀 점, 기억에 남는 순간, 재미있었던 경험 등을 기록해보세요..."></textarea>
+                        </div>
+
+                        <div class="form-section">
+                            <label for="photos-${index}">사진 첨부 📸</label>
+                            <div class="photo-upload-area" onclick="document.getElementById('photos-${index}').click()">
+                                <div class="upload-placeholder">
+                                    <div class="upload-icon">📷</div>
+                                    <p>클릭하여 사진을 추가하세요</p>
+                                    <span>최대 10장까지 업로드 가능</span>
+                                </div>
+                                <input type="file" id="photos-${index}" multiple accept="image/*" style="display: none" onchange="handlePhotoUpload(${index}, this)">
+                            </div>
+                            <div id="photo-preview-${index}" class="photo-preview"></div>
+                        </div>
+
+                        <div class="form-section">
+                            <label for="notes-${index}">추가 메모 📝</label>
+                            <textarea id="notes-${index}" placeholder="기타 메모사항, 다음에 꼭 해보고 싶은 것, 여행 팁 등..."></textarea>
+                        </div>
+
+                        <button type="button" class="save-day-btn" onclick="saveDayDiary(${index})">
+                            💾 Day ${dayInfo.day} 저장
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            return page;
+        }
+
+        function selectMood(dayIndex, mood, emoji) {
+            const moodButtons = document.querySelectorAll(`#day-${dayIndex} .mood-btn`);
+            moodButtons.forEach(btn => btn.classList.remove('selected'));
+            
+            const selectedBtn = document.querySelector(`#day-${dayIndex} .mood-btn[data-mood="${mood}"]`);
+            selectedBtn.classList.add('selected');
+            
+            document.getElementById(`mood-${dayIndex}`).value = mood;
+        }
+
+        function handlePhotoUpload(dayIndex, input) {
+            const previewContainer = document.getElementById(`photo-preview-${dayIndex}`);
+            const files = Array.from(input.files);
+            
+            if (files.length > 10) {
+                alert('최대 10장까지 업로드 가능합니다.');
+                return;
+            }
+            
+            previewContainer.innerHTML = '';
+            const photoDataArray = [];
+            
+            files.forEach((file, index) => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const photoData = e.target.result;
+                        photoDataArray.push(photoData);
+                        
+                        const photoDiv = document.createElement('div');
+                        photoDiv.className = 'photo-item';
+                        photoDiv.innerHTML = `
+                            <img src="${photoData}" alt="Photo ${index + 1}">
+                            <button class="remove-photo" onclick="removePhoto(${dayIndex}, ${index})">&times;</button>
+                        `;
+                        previewContainer.appendChild(photoDiv);
+                        
+                        // 사진 데이터를 localStorage에 임시 저장
+                        const tempPhotoKey = `temp-photos-day-${dayIndex}`;
+                        const existingPhotos = JSON.parse(localStorage.getItem(tempPhotoKey) || '[]');
+                        existingPhotos[index] = photoData;
+                        localStorage.setItem(tempPhotoKey, JSON.stringify(existingPhotos));
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function removePhoto(dayIndex, photoIndex) {
+            const previewContainer = document.getElementById(`photo-preview-${dayIndex}`);
+            const photoItems = previewContainer.children;
+            if (photoItems[photoIndex]) {
+                photoItems[photoIndex].remove();
+                
+                // localStorage에서도 제거
+                const tempPhotoKey = `temp-photos-day-${dayIndex}`;
+                const existingPhotos = JSON.parse(localStorage.getItem(tempPhotoKey) || '[]');
+                existingPhotos.splice(photoIndex, 1);
+                localStorage.setItem(tempPhotoKey, JSON.stringify(existingPhotos));
+                
+                // 인덱스 재정렬
+                Array.from(photoItems).forEach((item, newIndex) => {
+                    const removeBtn = item.querySelector('.remove-photo');
+                    removeBtn.onclick = () => removePhoto(dayIndex, newIndex);
+                });
+            }
+        }
+
+        function saveDayDiary(dayIndex) {
+            const diaryData = {
+                day: dayIndex + 1,
+                date: travelDays[dayIndex].date,
+                weather: document.getElementById(`weather-${dayIndex}`).value,
+                mood: document.getElementById(`mood-${dayIndex}`).value,
+                activities: document.getElementById(`activities-${dayIndex}`).value,
+                thoughts: document.getElementById(`thoughts-${dayIndex}`).value,
+                notes: document.getElementById(`notes-${dayIndex}`).value,
+                photos: getPhotoData(dayIndex),
+                savedAt: new Date().toISOString()
+            };
+            
+            localStorage.setItem(`diary-day-${dayIndex}`, JSON.stringify(diaryData));
+            
+            // 저장 완료 알림
+            showSaveNotification(`Day ${dayIndex + 1} 일기가 저장되었습니다!`);
+        }
+
+        function getPhotoData(dayIndex) {
+            // 임시 저장소에서 사진 데이터 가져오기
+            const tempPhotoKey = `temp-photos-day-${dayIndex}`;
+            const tempPhotos = JSON.parse(localStorage.getItem(tempPhotoKey) || '[]');
+            
+            if (tempPhotos.length > 0) {
+                return tempPhotos.filter(photo => photo); // null/undefined 제거
+            }
+            
+            // 기존 방식으로도 시도
+            const previewContainer = document.getElementById(`photo-preview-${dayIndex}`);
+            const photos = [];
+            const imgElements = previewContainer.querySelectorAll('img');
+            
+            imgElements.forEach(img => {
+                photos.push(img.src);
+            });
+            
+            return photos;
+        }
+
+        function saveAllDiaries() {
+            let savedCount = 0;
+            
+            for (let i = 0; i < travelDays.length; i++) {
+                try {
+                    saveDayDiary(i);
+                    savedCount++;
+                } catch (error) {
+                    console.error(`Day ${i + 1} 저장 실패:`, error);
+                }
+            }
+            
+            showSaveNotification(`총 ${savedCount}개의 일기가 저장되었습니다!`);
+            
+            // 편집 모드인 경우 기존 여행 데이터 업데이트
+            if (isEditingExisting && existingTravelId) {
+                // 기존 여행 데이터를 새로운 정보로 업데이트
+                const updatedTravelData = {
+                    destination: localStorage.getItem('destination'),
+                    startDate: localStorage.getItem('startDate'),
+                    endDate: localStorage.getItem('endDate'),
+                    companion: localStorage.getItem('companion'),
+                    purpose: localStorage.getItem('purpose'),
+                    createdAt: JSON.parse(localStorage.getItem(existingTravelId)).createdAt, // 원래 생성일 유지
+                    updatedAt: new Date().toISOString() // 수정일 추가
+                };
+                
+                localStorage.setItem(existingTravelId, JSON.stringify(updatedTravelData));
+                
+                // 2초 후 List.html로 이동 (기존 여행 업데이트됨)
+                setTimeout(() => {
+                    location.href = 'List.html?updated=true';
+                }, 2000);
+            } else {
+                // 새로운 여행인 경우
+                setTimeout(() => {
+                    location.href = 'List.html?saved=true';
+                }, 2000);
+            }
+        }
+
+        function loadSavedDiaries() {
+            for (let i = 0; i < travelDays.length; i++) {
+                const savedData = localStorage.getItem(`diary-day-${i}`);
+                if (savedData) {
+                    try {
+                        const diary = JSON.parse(savedData);
+                        
+                        // 저장된 데이터로 폼 복원
+                        document.getElementById(`weather-${i}`).value = diary.weather || '';
+                        document.getElementById(`activities-${i}`).value = diary.activities || '';
+                        document.getElementById(`thoughts-${i}`).value = diary.thoughts || '';
+                        document.getElementById(`notes-${i}`).value = diary.notes || '';
+                        
+                        if (diary.mood) {
+                            const moodBtn = document.querySelector(`#day-${i} .mood-btn[data-mood="${diary.mood}"]`);
+                            if (moodBtn) {
+                                moodBtn.classList.add('selected');
+                                document.getElementById(`mood-${i}`).value = diary.mood;
+                            }
+                        }
+                        
+                        // 사진 복원 - 개선된 방법
+                        if (diary.photos && diary.photos.length > 0) {
+                            const previewContainer = document.getElementById(`photo-preview-${i}`);
+                            previewContainer.innerHTML = '';
+                            
+                            diary.photos.forEach((photoSrc, photoIndex) => {
+                                const photoDiv = document.createElement('div');
+                                photoDiv.className = 'photo-item';
+                                photoDiv.innerHTML = `
+                                    <img src="${photoSrc}" alt="Photo ${photoIndex + 1}">
+                                    <button class="remove-photo" onclick="removePhoto(${i}, ${photoIndex})">&times;</button>
+                                `;
+                                previewContainer.appendChild(photoDiv);
+                            });
+                            
+                            // 임시 저장소에도 저장
+                            const tempPhotoKey = `temp-photos-day-${i}`;
+                            localStorage.setItem(tempPhotoKey, JSON.stringify(diary.photos));
+                        }
+                        
+                    } catch (error) {
+                        console.error(`Day ${i + 1} 데이터 로드 실패:`, error);
+                    }
+                }
+            }
+        }
+
+        function setupScrollHandler() {
+            const container = document.getElementById('diaryContainer');
+            
+            // 스크롤 스냅 기능 추가
+            let scrollTimeout;
+            
+            container.addEventListener('scroll', () => {
+                const scrollTop = container.scrollTop;
+                const containerHeight = container.clientHeight;
+                const currentDayIndex = Math.round(scrollTop / containerHeight);
+                
+                updateNavDots(Math.min(Math.max(currentDayIndex, 0), travelDays.length - 1));
+                
+                // 스크롤 끝난 후 자동으로 가장 가까운 페이지로 스냅
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                    const targetIndex = Math.round(scrollTop / containerHeight);
+                    const boundedIndex = Math.min(Math.max(targetIndex, 0), travelDays.length - 1);
+                    
+                    if (Math.abs(scrollTop - (boundedIndex * containerHeight)) > 10) {
+                        container.scrollTo({
+                            top: boundedIndex * containerHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                }, 150);
+            });
+        }
+
+        function updateNavDots(activeIndex) {
+            const dots = document.querySelectorAll('.nav-dot');
+            dots.forEach((dot, index) => {
+                if (index === activeIndex) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+            currentDay = activeIndex;
+        }
+
+        function scrollToDay(dayIndex) {
+            const container = document.getElementById('diaryContainer');
+            const targetPage = document.getElementById(`day-${dayIndex}`);
+            
+            if (targetPage) {
+                targetPage.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function showSaveNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'save-notification';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+            const weekday = weekdays[date.getDay()];
+            
+            return `${year}년 ${month}월 ${day}일 (${weekday})`;
+        }
+
+        function formatDateShort(dateString) {
+            const date = new Date(dateString);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            
+            return `${year}.${month}.${day}`;
+        }
+    </script>
+</body>
+</html>

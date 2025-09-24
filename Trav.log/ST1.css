@@ -1,0 +1,113 @@
+body {
+    font-family: "Noto Sans Korean";
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+}
+
+.back-button {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    text-decoration: none;
+    color: #1976d2;
+    font-size: 18px;
+    padding: 10px 15px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 25px;
+    transition: all 0.3s ease;
+    border: 2px solid #1976d2;
+}
+
+.back-button:hover {
+    background: #90caf9;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.container {
+    text-align: center;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    min-width: 400px;
+}
+
+h1 {
+    font-size: 32px;
+    color: #1976d2;
+    margin-bottom: 40px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+}
+
+input {
+    font-size: 20px;
+    padding: 15px;
+    border: 2px solid #bbdefb;
+    border-radius: 25px;
+    width: 300px;
+    text-align: center;
+    margin-bottom: 30px;
+    transition: all 0.3s ease;
+    font-family: inherit;
+}
+
+input:focus {
+    outline: none;
+    border-color: #42a5f5;
+    transform: scale(1.05);
+    box-shadow: 0 5px 15px rgba(66, 165, 245, 0.3);
+}
+
+button {
+    font-size: 18px;
+    padding: 15px 30px;
+    background: #1976d2;
+    color: white;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+    margin: 10px;
+    min-width: 120px;
+}
+
+button:hover {
+    background: #1565c0;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(25, 118, 210, 0.4);
+}
+
+.random-link {
+    display: inline-block;
+    margin-top: 20px;
+    text-decoration: none;
+    color: #ff6b35;
+    font-size: 18px;
+    padding: 12px 25px;
+    background: rgba(255, 107, 53, 0.1);
+    border: 2px solid #ff6b35;
+    border-radius: 25px;
+    transition: all 0.3s ease;
+}
+
+.random-link:hover {
+    background: #ff6b35;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}

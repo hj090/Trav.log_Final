@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule</title>
+    <link rel="stylesheet" href="ST3.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&display=swap" rel="stylesheet">
+</head>
+<body>
+    <a href="ST2.html" class="back-button">← 뒤로 가기</a>
+    
+    <div class="container">
+        <h1>누구와 여행가시나요?</h1>
+        
+        <div class="button-grid">
+            <button type="button" class="option-button" onclick="selectCompanion('가족')">
+                <span class="emoji">👨‍👩‍👧‍👦</span>
+                <span>가족</span>
+            </button>
+
+            <button type="button" class="option-button" onclick="selectCompanion('친구')">
+                <span class="emoji">🧑‍🤝‍🧑</span>
+                <span>친구</span>
+            </button>
+
+            <button type="button" class="option-button" onclick="selectCompanion('연인')">
+                <span class="emoji">❤️</span>
+                <span>연인</span>
+            </button>
+
+            <button type="button" class="option-button" onclick="selectCompanion('혼자')">
+                <span class="emoji">🧍</span>
+                <span>혼자</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 페이지 로드 시 기존 선택 표시
+        window.onload = function() {
+            const savedCompanion = localStorage.getItem('companion');
+            if (savedCompanion) {
+                // 기존 선택된 버튼 하이라이트 (선택사항)
+                highlightSelectedButton(savedCompanion);
+            }
+        }
+
+        function selectCompanion(companion) {
+            // 동행자 정보를 localStorage에 저장
+            localStorage.setItem('companion', companion);
+            
+            // 시각적 피드백
+            highlightSelectedButton(companion);
+            
+            // 잠시 후 다음 페이지로 이동
+            setTimeout(() => {
+                location.href = 'ST4.html';
+            }, 300);
+        }
+
+        function highlightSelectedButton(companion) {
+            // 모든 버튼에서 선택 효과 제거
+            const buttons = document.querySelectorAll('.option-button');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            
+            // 선택된 버튼에 효과 추가
+            const selectedButton = Array.from(buttons).find(btn => 
+                btn.textContent.trim().includes(companion)
+            );
+            if (selectedButton) {
+                selectedButton.classList.add('selected');
+            }
+        }
+    </script>
+
+    <style>
+        .option-button.selected {
+            background: #ad1457 !important;
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(233, 30, 99, 0.6);
+        }
+    </style>
+</body>
+</html>

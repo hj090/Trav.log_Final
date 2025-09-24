@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule</title>
+    <link rel="stylesheet" href="ST4.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&display=swap" rel="stylesheet">
+</head>
+<body>
+    <a href="ST3.html" class="back-button">← 뒤로 가기</a>
+    
+    <div class="container">
+        <h1>여행의 목적은?</h1>
+        
+        <div class="button-grid">
+            <button type="button" class="option-button" onclick="selectPurpose('휴식 및 힐링')">
+                <span class="emoji">🌿</span>
+                <span>휴식 및 힐링</span>
+            </button>
+
+            <button type="button" class="option-button" onclick="selectPurpose('관광')">
+                <span class="emoji">🕶️</span>
+                <span>관광</span>
+            </button>
+
+            <button type="button" class="option-button" onclick="selectPurpose('비즈니스 출장')">
+                <span class="emoji">💼</span>
+                <span>비즈니스 출장</span>
+            </button>
+
+            <button type="button" class="option-button" onclick="selectPurpose('모험 및 도전')">
+                <span class="emoji">🚀</span>
+                <span>모험 및 도전</span>
+            </button>
+        </div>
+
+        <div class="custom-input-section">
+            <form id="customPurposeForm">
+                <div class="input-group">
+                    <label for="excp">그 외</label>
+                    <input id="excp" type="text" placeholder="직접 입력하기" name="purpose">
+                </div>
+                
+                <button type="submit" class="submit-button">확인</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 페이지 로드 시 기존 데이터 복원
+        window.onload = function() {
+            const savedPurpose = localStorage.getItem('purpose');
+            if (savedPurpose) {
+                // 기본 선택지가 아닌 경우 텍스트 입력란에 표시
+                const basicPurposes = ['휴식 및 힐링', '관광', '비즈니스 출장', '모험 및 도전'];
+                if (!basicPurposes.includes(savedPurpose)) {
+                    document.getElementById('excp').value = savedPurpose;
+                } else {
+                    highlightSelectedButton(savedPurpose);
+                }
+            }
+        }
+
+        function selectPurpose(purpose) {
+            // 여행 목적을 localStorage에 저장
+            localStorage.setItem('purpose', purpose);
+            
+            // 시각적 피드백
+            highlightSelectedButton(purpose);
+            
+            // 잠시 후 다음 페이지로 이동
+            setTimeout(() => {
+                location.href = 'ST5.html';
+            }, 300);
+        }
+
+        function highlightSelectedButton(purpose) {
+            // 모든 버튼에서 선택 효과 제거
+            const buttons = document.querySelectorAll('.option-button');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            
+            // 선택된 버튼에 효과 추가
+            const selectedButton = Array.from(buttons).find(btn => 
+                btn.textContent.trim().includes(purpose)
+            );
+            if (selectedButton) {
+                selectedButton.classList.add('selected');
+            }
+        }
+
+        // 커스텀 입력 폼 제출 처리
+        document.getElementById('customPurposeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const customPurpose = document.getElementById('excp').value.trim();
+            
+            if (customPurpose) {
+                // 커스텀 목적을 localStorage에 저장
+                localStorage.setItem('purpose', customPurpose);
+                
+                // 다음 페이지로 이동
+                location.href = 'ST5.html';
+            } else {
+                alert('여행 목적을 입력해주세요!');
+            }
+        });
+    </script>
+
+    <style>
+        .option-button.selected {
+            background: #e65100 !important;
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(255, 152, 0, 0.6);
+        }
+    </style>
+</body>
+</html>

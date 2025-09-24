@@ -1,0 +1,615 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* 헤더 */
+.list-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(15px);
+    padding: 20px 30px;
+    z-index: 1000;
+    border-bottom: 2px solid rgba(195, 207, 226, 0.3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.back-button {
+    text-decoration: none;
+    color: #4a90e2;
+    font-size: 16px;
+    padding: 12px 24px;
+    background: rgba(74, 144, 226, 0.1);
+    border-radius: 25px;
+    transition: all 0.3s ease;
+    border: 2px solid #4a90e2;
+    white-space: nowrap;
+}
+
+.back-button:hover {
+    background: #4a90e2;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.header-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+}
+
+.logo-section {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.logo-icon {
+    font-size: 32px;
+    background: linear-gradient(135deg, #4a90e2, #357abd);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.logo-section h1 {
+    font-family: "Caprasimo";
+    font-size: 28px;
+    color: #333;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+}
+
+.new-travel-btn {
+    background: #4caf50;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 25px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+
+.new-travel-btn:hover {
+    background: #45a049;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+}
+
+/* 메인 컨텐츠 */
+.main-content {
+    margin-top: 120px;
+    padding: 40px;
+    min-height: calc(100vh - 120px);
+}
+
+/* 여행 그리드 */
+.travel-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 150px;
+}
+
+.travel-card {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.travel-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    border-color: #4a90e2;
+}
+
+.card-header {
+    padding: 25px 20px;
+    text-align: center;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.card-header h3 {
+    font-family: "Noto Sans Korean";
+    font-size: 18px;
+    color: #333;
+    margin: 0;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+
+.card-body {
+    padding: 20px;
+}
+
+.travel-info p {
+    margin: 8px 0;
+    font-size: 14px;
+    color: #555;
+    line-height: 1.4;
+}
+
+.travel-info strong {
+    color: #333;
+}
+
+.card-footer {
+    padding: 15px 20px;
+    text-align: center;
+    font-weight: 500;
+    color: #666;
+    border-top: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+/* 빈 상태 */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    text-align: center;
+}
+
+.empty-icon {
+    font-size: 80px;
+    margin-bottom: 30px;
+    opacity: 0.6;
+}
+
+.empty-state h2 {
+    font-size: 24px;
+    color: #333;
+    margin-bottom: 15px;
+    font-family: "Noto Sans Korean";
+}
+
+.empty-state p {
+    font-size: 16px;
+    color: #666;
+    margin-bottom: 30px;
+}
+
+.start-btn {
+    background: linear-gradient(135deg, #4a90e2, #357abd);
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    border-radius: 25px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.start-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(74, 144, 226, 0.4);
+}
+
+/* 지구 이미지와 인디케이터 */
+.earth-container {
+    position: fixed;
+    bottom: -50px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    pointer-events: none;
+}
+
+.earth-image {
+    width: 300px;
+    height: 300px;
+    opacity: 0.8;
+    animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-20px);
+    }
+}
+
+.page-indicators {
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    pointer-events: auto;
+}
+
+.page-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(74, 144, 226, 0.4);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.page-dot.active {
+    background: #4a90e2;
+    transform: scale(1.3);
+    box-shadow: 0 0 10px rgba(74, 144, 226, 0.5);
+}
+
+.page-dot:hover {
+    background: #4a90e2;
+    transform: scale(1.2);
+}
+
+/* 모달 */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 20px;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 20px;
+    max-width: 900px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+    padding: 30px 30px 20px;
+    border-bottom: 2px solid #f0f0f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: white;
+    border-radius: 20px 20px 0 0;
+    z-index: 10;
+}
+
+.modal-header h2 {
+    font-family: "Noto Sans Korean";
+    font-size: 24px;
+    color: #333;
+    margin: 0;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.edit-btn, .delete-btn, .pdf-btn, .close-btn {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.edit-btn {
+    background: #ff9800;
+    color: white;
+}
+
+.edit-btn:hover {
+    background: #f57c00;
+    transform: translateY(-2px);
+}
+
+.delete-btn {
+    background: #e91e63;
+    color: white;
+}
+
+.delete-btn:hover {
+    background: #c2185b;
+    transform: translateY(-2px);
+}
+
+.pdf-btn {
+    background: #f44336;
+    color: white;
+}
+
+.pdf-btn:hover {
+    background: #d32f2f;
+    transform: translateY(-2px);
+}
+
+.close-btn {
+    background: #9e9e9e;
+    color: white;
+}
+
+.close-btn:hover {
+    background: #757575;
+    transform: translateY(-2px);
+}
+
+.modal-body {
+    padding: 30px;
+}
+
+/* 여행 요약 */
+.travel-summary {
+    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 30px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.summary-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+}
+
+.summary-value {
+    font-size: 16px;
+    font-weight: 500;
+    color: #333;
+}
+
+/* 일기 섹션 */
+.diary-day-section {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 25px;
+    border: 2px solid #f0f0f0;
+    transition: all 0.3s ease;
+}
+
+.diary-day-section:hover {
+    border-color: #4a90e2;
+    box-shadow: 0 5px 15px rgba(74, 144, 226, 0.1);
+}
+
+.day-header-modal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.day-header-modal h3 {
+    font-family: "Noto Sans Korean";
+    font-size: 20px;
+    color: #4a90e2;
+    margin: 0;
+}
+
+.day-date {
+    font-size: 14px;
+    color: #666;
+    font-weight: 500;
+}
+
+.day-content {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.diary-item {
+    background: rgba(74, 144, 226, 0.05);
+    padding: 15px;
+    border-radius: 10px;
+    border-left: 4px solid #4a90e2;
+}
+
+.diary-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.item-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #4a90e2;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.item-value {
+    font-size: 16px;
+    color: #333;
+    font-weight: 500;
+}
+
+.item-text {
+    font-size: 15px;
+    color: #444;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+.photo-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.diary-photo {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.diary-photo:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.no-diary-data {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+}
+
+.no-diary-data button {
+    background: #4a90e2;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 25px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: all 0.3s ease;
+}
+
+.no-diary-data button:hover {
+    background: #357abd;
+    transform: translateY(-2px);
+}
+
+/* 알림 */
+.notification {
+    position: fixed;
+    top: 140px;
+    right: 30px;
+    background: #4caf50;
+    color: white;
+    padding: 15px 25px;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+    transform: translateX(100%);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 2001;
+}
+
+.notification.show {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+/* 반응형 디자인 */
+@media (max-width: 1200px) {
+    .travel-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+    }
+}
+
+@media (max-width: 900px) {
+    .travel-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+    
+    .summary-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .day-content {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .list-header {
+        padding: 15px 20px;
+        flex-direction: column;
+        gap: 15px;
+        min-height: 120px;
+    }
+    
+    .header-center {
+        order: -1;
+    }
+    
+    .logo-section h1 {
+        font-size: 24px;
+    }
+    
+    .main-content {
+        margin-top: 140px;
+        padding: 20px;
+    }
+    
+    .travel-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    
+    .modal-content {
+        margin: 10px;
+        max-height: 95vh;
+    }
+    
+    .modal-header {
+        padding: 20px;
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+    
+    .modal-body {
+        padding: 20px;
+    }
+    
+    .earth-image {
+        width: 200px;
+        height: 200px;
+    }
+    
+    .notification {
+        right: 15px;
+        left: 15px;
+        text-align: center;
+    }
+}

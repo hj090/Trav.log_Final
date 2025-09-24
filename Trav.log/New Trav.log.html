@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Trav.log</title>
+    <link rel="stylesheet" href="New Trav.log.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 상단 헤더 -->
+    <header class="new-header">
+        <a href="MP.html" class="back-button">← 뒤로 가기</a>
+        <div class="header-center">
+            <h1>My Trav.log List</h1>
+            <p class="subtitle">작성하고 싶은 여행을 선택해서 일기를 써보세요!</p>
+        </div>
+        <button class="new-plan-btn" onclick="location.href='ST1.html'">+ 새 여행 계획</button>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main-content">
+        <div class="travel-selection-grid" id="travelGrid">
+            <!-- 여행 선택 카드들이 JavaScript로 동적 생성됩니다 -->
+        </div>
+        
+        <!-- 빈 상태 메시지 -->
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <div class="empty-icon">🗺️</div>
+            <h2>아직 계획된 여행이 없어요</h2>
+            <p>첫 번째 여행을 계획하고 일기를 작성해보세요!</p>
+            <button class="start-plan-btn" onclick="location.href='ST1.html'">여행 계획 시작하기</button>
+        </div>
+    </main>
+
+    <!-- 삭제 확인 모달 -->
+    <div class="delete-modal-overlay" id="deleteModalOverlay" onclick="closeDeleteModal()">
+        <div class="delete-modal" onclick="event.stopPropagation()">
+            <div class="delete-modal-header">
+                <h3>🗑️ 여행 계획 삭제</h3>
+            </div>
+            <div class="delete-modal-body">
+                <p id="deleteMessage">정말로 이 여행 계획을 삭제하시겠습니까?</p>
+                <div class="warning-box">
+                    <div class="warning-icon">⚠️</div>
+                    <div class="warning-text">
+                        <strong>주의:</strong> 관련된 모든 일기 내용도 함께 삭제됩니다.<br>
+                        삭제된 데이터는 복구할 수 없습니다.
+                    </div>
+                </div>
+            </div>
+            <div class="delete-modal-actions">
+                <button class="cancel-btn" onclick="closeDeleteModal()">취소</button>
+                <button class="confirm-delete-btn" id="confirmDeleteBtn">삭제하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let savedTravels = [];
+
+        // 페이지 로드 시 여행 목록 불러오기
+        window.onload = function() {
+            loadTravelPlans();
+            displayTravelCards();
+            
+            // URL 파라미터에서 새 여행 확인
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('new') === 'true') {
+                addNewTravelPlan();
+                // URL에서 파라미터 제거
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        function loadTravelPlans() {
+            savedTravels = [];
+            
+            // localStorage에서 여행 계획들 찾기
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('travel-plan-')) {
+                    try {
+                        const travelData = JSON.parse(localStorage.getItem(key));
+                        if (travelData && travelData.destination) {
+                            savedTravels.push({
+                                id: key,
+                                ...travelData
+                            });
+                        }
+                    } catch (error) {
+                        console.error('여행 계획 로드 실패:', error);
+                    }
+                }
+            }
+            
+            // 생성일 기준 정렬 (최신순)
+            savedTravels.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        }
+
+        function addNewTravelPlan() {
+            // ST5에서 온 경우 새 여행 계획 추가
+            const destination = localStorage.getItem('destination');
+            const startDate = localStorage.getItem('startDate');
+            const endDate = localStorage.getItem('endDate');
+            const companion = localStorage.getItem('companion');
+            const purpose = localStorage.getItem('purpose');
+            
+            if (destination && startDate && endDate) {
+                const travelId = `travel-plan-${Date.now()}`;
+                const travelData = {
+                    destination,
+                    startDate,
+                    endDate,
+                    companion,
+                    purpose,
+                    createdAt: new Date().toISOString(),
+                    diaryStatus: 'not-started' // 일기 작성 상태
+                };
+                
+                localStorage.setItem(travelId, JSON.stringify(travelData));
+                
+                // 여행 계획 정보를 임시로 저장 (ST6에서 사용)
+                localStorage.setItem('current-travel-id', travelId);
+                
+                loadTravelPlans();
+                displayTravelCards();
+                
+                showNotification('새로운 여행 계획이 추가되었습니다! 📝');
+            }
+        }
+
+        function displayTravelCards() {
+            const grid = document.getElementById('travelGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (savedTravels.length === 0) {
+                grid.style.display = 'none';
+                emptyState.style.display = 'flex';
+                return;
+            }
+            
+            grid.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            grid.innerHTML = '';
+            
+            savedTravels.forEach((travel, index) => {
+                const card = createTravelSelectionCard(travel, index);
+                grid.appendChild(card);
+            });
+        }
+
+        function createTravelSelectionCard(travel, index) {
+            const card = document.createElement('div');
+            card.className = 'travel-selection-card';
+            card.onclick = () => selectTravelForDiary(travel);
+            
+            // 다양한 그라디언트 색상
+            const gradients = [
+                'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+                'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+                'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+                'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)'
+            ];
+            
+            const gradient = gradients[index % gradients.length];
+            
+            // 여행 기간 계산
+            let duration = '기간 정보 없음';
+            let daysCount = 0;
+            if (travel.startDate && travel.endDate) {
+                const start = new Date(travel.startDate);
+                const end = new Date(travel.endDate);
+                daysCount = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+                const nights = daysCount - 1;
+                duration = `${nights}박 ${daysCount}일`;
+            }
+            
+            // 일기 작성 상태 확인
+            let diaryProgress = 0;
+            let progressText = '일기 작성 시작하기';
+            
+            if (daysCount > 0) {
+                let writtenDays = 0;
+                for (let i = 0; i < daysCount; i++) {
+                    const dayData = localStorage.getItem(`diary-day-${i}`);
+                    if (dayData) {
+                        try {
+                            const diary = JSON.parse(dayData);
+                            if (diary.activities || diary.thoughts || diary.weather || diary.mood) {
+                                writtenDays++;
+                            }
+                        } catch (error) {
+                            console.error('일기 데이터 확인 실패:', error);
+                        }
+                    }
+                }
+                diaryProgress = (writtenDays / daysCount) * 100;
+                
+                if (writtenDays === 0) {
+                    progressText = '일기 작성 시작하기';
+                } else if (writtenDays === daysCount) {
+                    progressText = '일기 작성 완료 ✅';
+                } else {
+                    progressText = `${writtenDays}/${daysCount}일 작성 중...`;
+                }
+            }
+            
+            card.innerHTML = `
+                <div class="card-background" style="background: ${gradient};">
+                    <div class="card-overlay">
+                        <div class="card-options">
+                            <button class="delete-card-btn" onclick="event.stopPropagation(); deleteTravelPlan('${travel.id}', event)" title="여행 계획 삭제">
+                                🗑️
+                            </button>
+                        </div>
+                        
+                        <div class="card-header">
+                            <h3>${travel.destination || '여행지 정보 없음'}</h3>
+                            <div class="travel-dates">${formatDateRange(travel.startDate, travel.endDate)}</div>
+                        </div>
+                        
+                        <div class="card-body">
+                            <div class="travel-details">
+                                <div class="detail-item">
+                                    <span class="detail-icon">📅</span>
+                                    <span>${duration}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-icon">👥</span>
+                                    <span>${travel.companion || '정보없음'}과 함께</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-icon">🎯</span>
+                                    <span>${travel.purpose || '정보없음'}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="progress-section">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: ${diaryProgress}%"></div>
+                                </div>
+                                <span class="progress-text">${progressText}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="card-action">
+                            <span class="action-text">클릭하여 일기 작성</span>
+                            <div class="action-arrow">→</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function selectTravelForDiary(travel) {
+            // 선택된 여행 정보를 localStorage에 설정
+            localStorage.setItem('destination', travel.destination);
+            localStorage.setItem('startDate', travel.startDate);
+            localStorage.setItem('endDate', travel.endDate);
+            localStorage.setItem('companion', travel.companion);
+            localStorage.setItem('purpose', travel.purpose);
+            localStorage.setItem('current-travel-id', travel.id);
+            
+            // ST6으로 이동하여 일기 작성
+            location.href = `ST6.html?travel=${travel.id}`;
+        }
+
+        function deleteTravelPlan(travelId, event) {
+            event.stopPropagation();
+            
+            // 삭제할 여행 정보 찾기
+            const travelToDelete = savedTravels.find(travel => travel.id === travelId);
+            
+            if (!travelToDelete) {
+                showNotification('삭제할 여행을 찾을 수 없습니다. ❌');
+                return;
+            }
+            
+            // 삭제 확인 모달 열기
+            openDeleteModal(travelToDelete, travelId);
+        }
+
+        function openDeleteModal(travel, travelId) {
+            const modal = document.getElementById('deleteModalOverlay');
+            const message = document.getElementById('deleteMessage');
+            const confirmBtn = document.getElementById('confirmDeleteBtn');
+            
+            message.textContent = `"${travel.destination}" 여행 계획을 정말로 삭제하시겠습니까?`;
+            
+            confirmBtn.onclick = () => executeDelete(travel, travelId);
+            
+            modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            
+            // 모달 애니메이션
+            setTimeout(() => {
+                modal.classList.add('show');
+            }, 10);
+        }
+
+        function closeDeleteModal() {
+            const modal = document.getElementById('deleteModalOverlay');
+            modal.classList.remove('show');
+            
+            setTimeout(() => {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+        function executeDelete(travel, travelId) {
+            // 여행 계획 데이터 삭제
+            localStorage.removeItem(travelId);
+            
+            // 관련된 일기 데이터들도 삭제
+            if (travel.startDate && travel.endDate) {
+                const start = new Date(travel.startDate);
+                const end = new Date(travel.endDate);
+                const totalDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+                
+                for (let i = 0; i < totalDays; i++) {
+                    localStorage.removeItem(`diary-day-${i}`);
+                    localStorage.removeItem(`temp-photos-day-${i}`);
+                }
+            }
+            
+            // 현재 여행 ID가 삭제된 것이면 제거
+            if (localStorage.getItem('current-travel-id') === travelId) {
+                localStorage.removeItem('current-travel-id');
+            }
+            
+            // 목록 새로고침
+            loadTravelPlans();
+            displayTravelCards();
+            
+            // 모달 닫기
+            closeDeleteModal();
+            
+            showNotification(`"${travel.destination}" 여행 계획이 삭제되었습니다. 🗑️`);
+        }
+
+        function formatDateRange(startDate, endDate) {
+            if (!startDate || !endDate) return '기간 정보 없음';
+            
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            const startStr = `${start.getFullYear()}.${String(start.getMonth() + 1).padStart(2, '0')}.${String(start.getDate()).padStart(2, '0')}`;
+            const endStr = `${end.getFullYear()}.${String(end.getMonth() + 1).padStart(2, '0')}.${String(end.getDate()).padStart(2, '0')}`;
+            
+            return `${startStr} - ${endStr}`;
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        document.body.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
